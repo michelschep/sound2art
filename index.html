@@ -103,10 +103,12 @@ p.sub{color:var(--mut);margin:0 0 16px}
 <label class="fbtn">Sound: pick or record <input id="sndFile" type="file" accept="audio/*"></label>
 <button id="sndPlay" disabled>▶ play</button>
 <label class="fbtn">Light: take or pick photo <input id="litFile" type="file" accept="image/*" capture="environment"></label>
+<button id="micBtn">🎤 live microphone</button>
+<button id="camBtn">📷 live camera</button>
 <button id="sensReset">reset sensors</button>
 <em id="sensMsg"></em>
 </div>
-<p class="note">Sound and light come from a file for now. Pick a sound (voice memo, music) and press play: its bass, mids and treble then drive the picture live. Take or pick a photo: its hue, brightness and contrast set the colour and the warp. The loop is no longer exact while a sound plays.</p>
+<p class="note">Use the live microphone (bass, mids, treble) and the live camera (colour, brightness, contrast and movement). These need HTTPS or localhost and your permission, so they work on GitHub Pages but not inside claude.ai. Nothing is recorded or sent anywhere: the page only reads a few numbers per frame. You can also use files instead: pick a sound (voice memo, music) and press play: its bass, mids and treble then drive the picture live. Take or pick a photo: its hue, brightness and contrast set the colour and the warp. The loop is no longer exact while a sound plays.</p>
 <div class="tbtns"><button id="defs">default</button><button id="allon">all on</button><button id="alloff">all off</button></div>
 <p class="note">Off = the term becomes neutral: for example no iteration (just the distance field), c without golden-angle part, rho = 1 (circle), no warp. Julia iteration off also freezes Mandelbrot mode and Burning Ship. The orbit trap is the glue and cannot be switched off.</p>
 <p class="note">With cross-coupling on, the layers also feed the core: Voronoi pulls each point toward its nearest seed, metaballs act as a lens that bends the plane, Truchet nudges c per tile, Lorenz moves c along the attractor, bends the plane around its current point (the white dot) and modulates R with its x and z, the cellular automaton ripples R row by row, and the prime spiral adds harmonics at frequencies 2, 3, 5, 7, 11 and 13. Switch it off to see them as plain overlays again.</p>
@@ -256,7 +258,7 @@ function render(){
   const k = +kEl.value, mag = on.phyl ? 0.12*Math.sqrt(k) : 0, ang = k*GAMMA;
   const SA = on.snd && SENS.aud, SL = on.lit && SENS.photo;
   const dl = on.liss ? P.delta : 0, NI = on.julia ? ITER : 1;
-  const ep = (on.warp ? P.eps : 0) * (SA ? 1+2.5*SENS.b : 1) * (SL ? 1+2*(SENS.con-0.2) : 1);
+  const ep = (on.warp ? P.eps : 0) * (SA ? 1+2.5*SENS.b : 1) * (SL ? 1+2*(SENS.con-0.2) : 1) * (SL && camStream ? 1+6*SENS.mot : 1);
   const lidx = lorIdx(t);
   let cx = mag*Math.cos(ang) + dl*Math.sin(P.p*t), cy = mag*Math.sin(ang) + dl*Math.sin(P.q*t);
   if (on.coup && on.lor){ cx += LZ[lidx*3]/20*0.25; cy += (LZ[lidx*3+2]/50-0.5)*0.4; }
@@ -466,7 +468,57 @@ function refreshDocs(){
 // ---------- sensors: sound and light come from a picked file ----------
 let actx = null, analyser = null, buffer = null, srcNode = null, fbuf = null;
 const sm = document.getElementById('sensMsg'), playBtn = document.getElementById('sndPlay');
+function camSample(){
+  if (!camVid || camVid.readyState < 2) return;
+  camCtx.drawImage(camVid, 0, 0, 24, 24);
+  const d = camCtx.getImageData(0, 0, 24, 24).data, n = 576, lum = new Float32Array(n);
+  let R = 0, G = 0, B = 0, l = 0, l2 = 0, mv = 0;
+  for (let i = 0; i < n; i++) {
+    const r = d[i*4], g = d[i*4+1], b = d[i*4+2], L = (0.2126*r + 0.7152*g + 0.0722*b) / 255;
+    R += r; G += g; B += b; l += L; l2 += L*L; lum[i] = L;
+    if (prevLum) mv += Math.abs(L - prevLum[i]);
+  }
+  prevLum = lum; R /= n*255; G /= n*255; B /= n*255; l /= n; l2 /= n; mv /= n;
+  const mx = Math.max(R, G, B), mn = Math.min(R, G, B), dd = mx - mn;
+  let hu = 0;
+  if (dd > 1e-6) { if (mx === R) hu = ((G - B) / dd) % 6; else if (mx === G) hu = (B - R) / dd + 2; else hu = (R - G) / dd + 4; hu *= 60; if (hu < 0) hu += 360; }
+  const k = 0.15, a = hu * Math.PI / 180;
+  hx += (Math.cos(a) - hx) * k; hy += (Math.sin(a) - hy) * k;
+  SENS.hue = (Math.atan2(hy, hx) * 180 / Math.PI + 360) % 360;
+  SENS.sat += ((mx ? dd / mx : 0) - SENS.sat) * k; SENS.bri += (l - SENS.bri) * k;
+  SENS.con += (Math.min(1, 2 * Math.sqrt(Math.max(0, l2 - l*l))) - SENS.con) * k;
+  SENS.mot += (Math.min(1, mv * 8) - SENS.mot) * 0.25;
+}
+function stopCam(){
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  camStream = null; camVid = null; prevLum = null; SENS.mot = 0; SENS.photo = false;
+  camBtn.textContent = '📷 live camera'; refreshDocs();
+}
+micBtn.onclick = async () => {
+  if (micStream) { stopSound(); sm.textContent = 'Microphone off'; return; }
+  try {
+    stopSound();
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    await actx.resume();
+    analyser = actx.createAnalyser(); analyser.fftSize = 512; analyser.smoothingTimeConstant = 0.5;
+    fbuf = new Uint8Array(analyser.frequencyBinCount);
+    actx.createMediaStreamSource(micStream).connect(analyser);
+    SENS.aud = true; micBtn.textContent = '■ stop microphone'; sm.textContent = 'Microphone on: sound now drives the picture'; refreshDocs();
+  } catch (err) { stopSound(); sm.textContent = 'Microphone not available (' + ((err && err.name) || 'error') + '). It needs HTTPS and your permission.'; }
+};
+camBtn.onclick = async () => {
+  if (camStream) { stopCam(); sm.textContent = 'Camera off'; return; }
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } }, audio: false });
+    camVid = document.createElement('video'); camVid.muted = true; camVid.playsInline = true; camVid.srcObject = camStream;
+    await camVid.play();
+    camCv = document.createElement('canvas'); camCv.width = camCv.height = 24; camCtx = camCv.getContext('2d', { willReadFrequently: true });
+    prevLum = null; SENS.photo = true; camBtn.textContent = '■ stop camera'; sm.textContent = 'Camera on: colour, light and movement now drive the picture'; refreshDocs();
+  } catch (err) { stopCam(); sm.textContent = 'Camera not available (' + ((err && err.name) || 'error') + '). It needs HTTPS and your permission.'; }
+};
 function sense(){
+  if (camStream) camSample();
   let tb = 0, tm = 0, th = 0, tl = 0;
   if (analyser){
     analyser.getByteFrequencyData(fbuf);
@@ -476,8 +528,12 @@ function sense(){
   const k = 0.3;
   SENS.b += (tb - SENS.b) * k; SENS.m += (tm - SENS.m) * k; SENS.h += (th - SENS.h) * k; SENS.l += (tl - SENS.l) * k;
 }
+let micStream = null, camStream = null, camVid = null, camCv = null, camCtx = null, prevLum = null, hx = 0, hy = 0;
+const micBtn = document.getElementById('micBtn'), camBtn = document.getElementById('camBtn');
+SENS.mot = 0;
 function stopSound(){
   try { if (srcNode) srcNode.stop(); } catch (e) {}
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; micBtn.textContent = '🎤 live microphone'; }
   srcNode = null; analyser = null; SENS.aud = false; playBtn.textContent = '▶ play'; refreshDocs();
 }
 document.getElementById('sndFile').onchange = async e => {
@@ -526,7 +582,7 @@ document.getElementById('litFile').onchange = e => {
   im.onerror = () => { sm.textContent = 'Could not read that photo'; URL.revokeObjectURL(url); };
   im.src = url;
 };
-document.getElementById('sensReset').onclick = () => { stopSound(); SENS.photo = false; sm.textContent = 'Sensors reset'; refreshDocs(); };
+document.getElementById('sensReset').onclick = () => { stopSound(); stopCam(); SENS.photo = false; sm.textContent = 'Sensors reset'; refreshDocs(); };
 
 // the selection comes first, the picture follows it, the matching formulas follow the picture
 document.getElementById('visSlot').replaceWith(document.getElementById('vis'));

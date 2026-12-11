@@ -468,6 +468,9 @@ function refreshDocs(){
 // ---------- sensors: sound and light come from a picked file ----------
 let actx = null, analyser = null, buffer = null, srcNode = null, fbuf = null;
 const sm = document.getElementById('sensMsg'), playBtn = document.getElementById('sndPlay');
+let micStream = null, camStream = null, camVid = null, camCv = null, camCtx = null, prevLum = null, hx = 0, hy = 0;
+const micBtn = document.getElementById('micBtn'), camBtn = document.getElementById('camBtn');
+SENS.mot = 0;
 function camSample(){
   if (!camVid || camVid.readyState < 2) return;
   camCtx.drawImage(camVid, 0, 0, 24, 24);
@@ -528,9 +531,6 @@ function sense(){
   const k = 0.3;
   SENS.b += (tb - SENS.b) * k; SENS.m += (tm - SENS.m) * k; SENS.h += (th - SENS.h) * k; SENS.l += (tl - SENS.l) * k;
 }
-let micStream = null, camStream = null, camVid = null, camCv = null, camCtx = null, prevLum = null, hx = 0, hy = 0;
-const micBtn = document.getElementById('micBtn'), camBtn = document.getElementById('camBtn');
-SENS.mot = 0;
 function stopSound(){
   try { if (srcNode) srcNode.stop(); } catch (e) {}
   if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; micBtn.textContent = '🎤 live microphone'; }

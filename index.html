@@ -360,13 +360,13 @@ function overlays(S){
 }
 
 function loop(now){
+  requestAnimationFrame(loop);
   const dt = Math.min(0.05, ((now || 0) - lastMs) / 1000); lastMs = now || 0;
   if (!exporting){
     sense();
     if (!paused) t = (t + dt * TAU / LOOP_S) % TAU;
     render();
   }
-  requestAnimationFrame(loop);
 }
 document.getElementById('seed').onclick = () => { newParams(); };
 document.getElementById('pause').onclick = e => { paused = !paused; e.target.textContent = paused ? 'play' : 'pause'; };
@@ -472,7 +472,7 @@ let micStream = null, camStream = null, camVid = null, camCv = null, camCtx = nu
 const micBtn = document.getElementById('micBtn'), camBtn = document.getElementById('camBtn');
 SENS.mot = 0;
 function camSample(){
-  if (!camVid || camVid.readyState < 2) return;
+  if (!camVid || !camCtx || camVid.readyState < 2) return;
   camCtx.drawImage(camVid, 0, 0, 24, 24);
   const d = camCtx.getImageData(0, 0, 24, 24).data, n = 576, lum = new Float32Array(n);
   let R = 0, G = 0, B = 0, l = 0, l2 = 0, mv = 0;
@@ -515,8 +515,8 @@ camBtn.onclick = async () => {
   try {
     camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } }, audio: false });
     camVid = document.createElement('video'); camVid.muted = true; camVid.playsInline = true; camVid.srcObject = camStream;
-    await camVid.play();
     camCv = document.createElement('canvas'); camCv.width = camCv.height = 24; camCtx = camCv.getContext('2d', { willReadFrequently: true });
+    await camVid.play();
     prevLum = null; SENS.photo = true; camBtn.textContent = '■ stop camera'; sm.textContent = 'Camera on: colour, light and movement now drive the picture'; refreshDocs();
   } catch (err) { stopCam(); sm.textContent = 'Camera not available (' + ((err && err.name) || 'error') + '). It needs HTTPS and your permission.'; }
 };

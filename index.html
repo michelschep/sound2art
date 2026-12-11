@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uni-Formula — one equation for the Coding Train shapes</title>
+<meta name="description" content="One combined equation that merges more than twenty Coding Train techniques (Julia, Mandelbrot, superformula, Fourier, spirograph, Lissajous, phyllotaxis, noise, Voronoi, Truchet, Lorenz and more), shown as typeset math next to a live picture that loops every 8 seconds. Sound and light can drive the picture.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:dark;--bg:#07080d;--fg:#d8deef;--mut:#8b93a8;--line:#1d2233;--acc:#7cf0d2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,sans-serif;padding:18px 16px 60px;max-width:760px;margin-inline:auto}
+h1{font-size:22px;margin:0 0 4px}
+h2{font-size:15px;margin:28px 0 8px;color:var(--acc);letter-spacing:.04em;text-transform:uppercase}
+p.sub{color:var(--mut);margin:0 0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<h1>Uni-Formula</h1>
+<p class="sub">One equation. Over twenty Coding Train techniques as terms or layers in it. The picture is rendered straight from it, pixel by pixel, and loops seamlessly every 8 seconds.</p>
+
+<style>
+#pic{width:100%;aspect-ratio:1;display:block;margin:0 auto;border-radius:10px;border:1px solid var(--line);background:#000;touch-action:manipulation}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:center;margin:12px 0;font-size:13px;color:var(--mut)}
+.ctl input[type=range]{width:150px;accent-color:var(--acc)}
+.ctl button{background:#12162a;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer}
+.ctl button:hover{border-color:var(--acc)}
+#cval{font-variant-numeric:tabular-nums;color:var(--fg)}
+</style>
+<div id="vis">
+<canvas id="pic" width="360" height="360"></canvas>
+<div class="ctl">
+  <label>phyllotaxis index k <input id="k" type="range" min="1" max="80" value="21"> <span id="cval"></span></label>
+  <button id="seed">new seed</button>
+  <button id="pause">pause</button>
+  <label><input id="trap" type="checkbox"> show trap curve R</label>
+</div>
+
+<style>
+#dlbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:2px 0 14px;font-size:13px;color:var(--mut)}
+#dlbar button{background:#12162a;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer}
+#dlbar button:hover{border-color:var(--acc)}
+#dlbar button:disabled{opacity:.5}
+#dlbar em{font-style:normal;flex-basis:100%;text-align:center;color:var(--fg);min-height:1.2em}
+</style>
+<div id="dlbar"><span>Download</span><button data-f="png">PNG</button><button data-f="gif">GIF</button><button data-f="mp4">MP4</button><em id="dlmsg"></em></div>
+
+</div>
+<h2>Switch techniques on / off</h2>
+<style>
+#tog{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+#tog .g{flex-basis:100%;margin:8px 0 0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+#tog label{display:flex;align-items:center;gap:6px;background:#0f1220;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;user-select:none}
+#tog label:has(input:checked){border-color:var(--acc);color:var(--fg)}
+#tog label:not(:has(input:checked)){color:var(--mut);text-decoration:line-through}
+#tog input{accent-color:var(--acc)}
+.tbtns{display:flex;gap:8px;margin:12px 0 0}
+.tbtns button{background:#12162a;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer}
+.note{color:var(--mut);font-size:13px;margin-top:12px}
+#sens{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 0;font-size:13px;color:var(--mut);position:relative}
+#sens button,#sens .fbtn{background:#12162a;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer}
+#sens button:disabled{opacity:.5;cursor:default}
+#sens input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#sens em{font-style:normal;color:var(--fg);flex-basis:100%}
+</style>
+<div id="tog">
+<span class="g">Shape of R</span>
+<label><input type="checkbox" data-k="sf" data-def="1" checked>Superformula</label>
+<label><input type="checkbox" data-k="four" data-def="1" checked>Fourier</label>
+<label><input type="checkbox" data-k="spiro" data-def="1" checked>Spirograph</label>
+<label><input type="checkbox" data-k="noise" data-def="1" checked>Noise</label>
+<label><input type="checkbox" data-k="koch">Koch ripple</label>
+<label><input type="checkbox" data-k="rose">Rose petals</label>
+<span class="g">Layout and motion</span>
+<label><input type="checkbox" data-k="phyl" data-def="1" checked>Phyllotaxis</label>
+<label><input type="checkbox" data-k="liss" data-def="1" checked>Lissajous</label>
+<label><input type="checkbox" data-k="warp" data-def="1" checked>Flow warp</label>
+<label><input type="checkbox" data-k="kal">Kaleidoscope</label>
+<span class="g">Fractal</span>
+<label><input type="checkbox" data-k="julia" data-def="1" checked>Julia iteration</label>
+<label><input type="checkbox" data-k="mand">Mandelbrot mode</label>
+<label><input type="checkbox" data-k="ship">Burning Ship</label>
+<span class="g">Fields</span>
+<label><input type="checkbox" data-k="vor">Voronoi</label>
+<label><input type="checkbox" data-k="meta">Metaballs</label>
+<label><input type="checkbox" data-k="cont">Contour lines</label>
+<label><input type="checkbox" data-k="tru">Truchet tiles</label>
+<span class="g">Post-processing</span>
+<label><input type="checkbox" data-k="mos">Mosaic</label>
+<label><input type="checkbox" data-k="dith">Dither</label>
+<span class="g">Overlays</span>
+<label><input type="checkbox" data-k="lor">Lorenz attractor</label>
+<label><input type="checkbox" data-k="ca">Cellular automaton</label>
+<label><input type="checkbox" data-k="ulam">Prime spiral</label>
+<span class="g">Coupling</span>
+<label><input type="checkbox" data-k="coup" data-def="1" checked>Cross-coupling</label>
+<span class="g">Sensors (sound and light)</span>
+<label><input type="checkbox" data-k="snd" data-def="1" checked>Sound drives shape</label>
+<label><input type="checkbox" data-k="lit" data-def="1" checked>Light drives colour</label>
+</div>
+<div id="sens">
+<label class="fbtn">Sound: pick or record <input id="sndFile" type="file" accept="audio/*"></label>
+<button id="sndPlay" disabled>▶ play</button>
+<label class="fbtn">Light: take or pick photo <input id="litFile" type="file" accept="image/*" capture="environment"></label>
+<button id="sensReset">reset sensors</button>
+<em id="sensMsg"></em>
+</div>
+<p class="note">Sound and light come from a file for now. Pick a sound (voice memo, music) and press play: its bass, mids and treble then drive the picture live. Take or pick a photo: its hue, brightness and contrast set the colour and the warp. The loop is no longer exact while a sound plays.</p>
+<div class="tbtns"><button id="defs">default</button><button id="allon">all on</button><button id="alloff">all off</button></div>
+<p class="note">Off = the term becomes neutral: for example no iteration (just the distance field), c without golden-angle part, rho = 1 (circle), no warp. Julia iteration off also freezes Mandelbrot mode and Burning Ship. The orbit trap is the glue and cannot be switched off.</p>
+<p class="note">With cross-coupling on, the layers also feed the core: Voronoi pulls each point toward its nearest seed, metaballs act as a lens that bends the plane, Truchet nudges c per tile, Lorenz moves c along the attractor, bends the plane around its current point (the white dot) and modulates R with its x and z, the cellular automaton ripples R row by row, and the prime spiral adds harmonics at frequencies 2, 3, 5, 7, 11 and 13. Switch it off to see them as plain overlays again.</p>
+<p class="note">Time is periodic: every moving term repeats once per loop of 8 seconds (integer frequencies, the Lorenz point and automaton row swing back and forth). GIF and MP4 export exactly one loop.</p>
+
+<div id="visSlot"></div>
+<h2>Formulas for this picture</h2>
+<div id="eqs"></div>
+<style>
+.eq{overflow-x:auto;padding:4px 0;border-top:1px solid var(--line)}
+.eql{display:block;margin-top:4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+</style>
+
+<h2>Terms in this picture</h2>
+<style>
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+td,th{padding:7px 8px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}
+td:first-child{white-space:nowrap}
+</style>
+<table>
+<tr><th>Term</th><th>Technique</th></tr>
+<tr><td id="t1"></td><td>Julia set, recursion and self-similarity</td></tr>
+<tr><td id="t2"></td><td>Orbit trap: how close the orbit comes to R. This is the glue, not a single Coding Train video.</td></tr>
+<tr><td id="t3"></td><td>Phyllotaxis (sunflower, golden angle): picks the Julia constant</td></tr>
+<tr><td id="t4"></td><td>Lissajous curve: the constant drifts along one</td></tr>
+<tr><td id="t5"></td><td>Superformula (Gielis)</td></tr>
+<tr><td id="t6"></td><td>Fourier series / epicycles</td></tr>
+<tr><td id="t7"></td><td>Spirograph / hypotrochoid</td></tr>
+<tr><td id="t8"></td><td>Noise (octaves of sines, so the curve closes)</td></tr>
+<tr><td id="t9"></td><td>Flow field / domain warping</td></tr>
+<tr><td>Mandelbrot mode</td><td>Mandelbrot set: c is the pixel instead of a constant</td></tr>
+<tr><td>Burning Ship</td><td>Burning Ship fractal: absolute values before squaring</td></tr>
+<tr><td>Koch ripple</td><td>Koch-style self-similar edge: triangle waves at 3, 9, 27, 81 times the frequency</td></tr>
+<tr><td>Rose petals</td><td>Rose curve: R scaled by a cosine with K petals</td></tr>
+<tr><td>Kaleidoscope</td><td>Mirror symmetry: the angle is folded into one of six wedges</td></tr>
+<tr><td>Voronoi</td><td>Voronoi diagram: cell edges from the phyllotaxis points</td></tr>
+<tr><td>Metaballs</td><td>Metaballs: five blobs on Lissajous paths add glow</td></tr>
+<tr><td>Contour lines</td><td>Iso-lines of the trap field, in the spirit of marching squares (not the actual algorithm)</td></tr>
+<tr><td>Truchet tiles</td><td>Truchet tiles: random quarter-circle arcs per cell</td></tr>
+<tr><td>Mosaic</td><td>Pixelation / mosaic: the plane is sampled in blocks of 1/30 of the picture width</td></tr>
+<tr><td>Dither</td><td>Ordered (Bayer) dithering, a halftone look</td></tr>
+<tr><td>Lorenz attractor</td><td>Lorenz system, integrated once and drawn rotating on top</td></tr>
+<tr><td>Cellular automaton</td><td>Wolfram elementary rule (30, 90, 110, 150, 18 or 126) drawn as ghost cells</td></tr>
+<tr><td>Prime spiral</td><td>Ulam spiral: primes up to 2500 as dots</td></tr>
+</table>
+<p class="note">Not captured: processes that are not equations, such as boids, genetic algorithms, neural nets, A*, reaction-diffusion, fluid or cloth simulation. They could feed this formula, but they are algorithms rather than terms.</p>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+// ---------- typeset ----------
+const TERMS = {
+ t1: String.raw`z_{n+1}=z_n^2+c`, t2: String.raw`\min\big|\,|z_n|-R\,\big|`, t3: String.raw`a\sqrt k\,e^{ik\gamma}`,
+ t4: String.raw`\delta(\sin pt+i\sin qt)`, t5: String.raw`\rho(\theta)`, t6: String.raw`\sum a_j\cos(k_j\theta+\dots)`,
+ t7: String.raw`d\cos(\kappa\theta)`, t8: String.raw`\mathcal N(\theta,t)`, t9: String.raw`z_0=z+\varepsilon(\dots)`
+};
+function typeset(){
+  const all = TERMS;
+  for (const id in all) {
+    const el = document.getElementById(id);
+    try { katex.render(all[id], el, {displayMode: false, throwOnError:false}); }
+    catch(e){ el.textContent = all[id]; }
+  }
+}
+window.addEventListener('load', typeset);
+
+// ---------- renderer ----------
+// t runs through [0, 2π) and every moving term uses integer multiples of t, so the picture at t=2π equals t=0.
+const cv = document.getElementById('pic'), ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height, ITER = 24, M = 720, GAMMA = Math.PI*(3-Math.sqrt(5)), TAU = Math.PI*2, MB = 12;
+const LOOP_S = 8;
+const img = ctx.createImageData(W, H), px = img.data;
+const Rtab = new Float32Array(M), rho = new Float32Array(M);
+const on = {};
+let LHX = 0, LHY = 0;
+const SENS = { b: 0, m: 0, h: 0, l: 0, aud: false, photo: false, hue: 0, sat: 0.6, bri: 0.5, con: 0.2 };
+let P, t = 0, paused = matchMedia('(prefers-reduced-motion:reduce)').matches, exporting = false, lastMs = 0;
+const kEl = document.getElementById('k'), cEl = document.getElementById('cval');
+const B4 = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+
+// static data: Voronoi seeds, Lorenz, Ulam, cellular automaton
+const NS = 36, VS = new Float32Array(NS*2);
+for (let k=0;k<NS;k++){ const r=0.2*Math.sqrt(k+.5); VS[k*2]=r*Math.cos(k*GAMMA); VS[k*2+1]=r*Math.sin(k*GAMMA); }
+const NL = 4000, LZ = new Float32Array(NL*3);
+(function(){ let x=1,y=1,z=1; const dt=0.006; for (let i=-100;i<NL;i++){ const dx=10*(y-x), dy=x*(28-z)-y, dz=x*y-8/3*z; x+=dx*dt; y+=dy*dt; z+=dz*dt; if(i>=0){LZ[i*3]=x;LZ[i*3+1]=y;LZ[i*3+2]=z;} } })();
+const ulam = [];
+(function(){ const isP=n=>{if(n<2)return false;for(let d=2;d*d<=n;d++)if(n%d===0)return false;return true;};
+  let x=0,y=0,dx=1,dy=0,seg=1,sp=0,turns=0;
+  for (let n=1;n<=2500;n++){ if(isP(n)) ulam.push([x,y]); x+=dx; y+=dy; sp++; if(sp===seg){ sp=0; const tx=dx; dx=-dy; dy=tx; turns++; if(turns%2===0) seg++; } } })();
+const CAN = 40; let CA = new Uint8Array(CAN*CAN);
+function makeCA(){
+  const rule = [30,90,110,150,18,126][Math.floor(Math.random()*6)];
+  CA.fill(0); CA[CAN>>1] = 1;
+  for (let r=1;r<CAN;r++) for (let c=0;c<CAN;c++){
+    const l=CA[(r-1)*CAN+((c+CAN-1)%CAN)], m=CA[(r-1)*CAN+c], rr=CA[(r-1)*CAN+((c+1)%CAN)];
+    CA[r*CAN+c] = (rule >> (l<<2 | m<<1 | rr)) & 1;
+  }
+}
+// Lorenz point and automaton row swing back and forth with the loop, so they are periodic too
+const swing = t => (1 - Math.cos(t)) / 2;
+const lorIdx = t => Math.floor(swing(t) * 1600);
+
+function newParams(){
+  const r=(a,b)=>a+Math.random()*(b-a), ri=(a,b)=>Math.floor(r(a,b+1));
+  P = { m:[2,4,6,8,10,12][ri(0,5)], n1:r(.5,3), n2:r(.8,4), n3:r(.8,4), mu:ri(1,2), A:r(.05,.3),
+    psi:[0,1,2,3].map(()=>r(0,TAU)),
+    h:[0,1,2].map(()=>({k:ri(2,9),a:r(.02,.1),ph:r(0,TAU),w:ri(-2,2)})),
+    kap:[2,3,5,7,-3,-5][ri(0,5)], d:r(.03,.15), eps:r(.03,.16), beta:r(1.5,4),
+    p:ri(1,3), q:ri(2,4), delta:r(.02,.09), hue:r(0,360), K:ri(3,7),
+    balls:[0,1,2,3,4].map(()=>({a:r(.3,.9),b:r(.3,.9),pa:r(0,TAU),pb:r(0,TAU)})) };
+  kEl.value = ri(5,60);
+  makeCA();
+}
+
+function tri(x){ const f=((x/TAU)%1+1)%1; return 1-Math.abs(2*f-1); }
+
+function buildR(t){
+  let mx = 0;
+  const SA = on.snd && SENS.aud, gN = SA ? 1+3*SENS.h : 1, gH = SA ? 1+2*SENS.m : 1;
+  const n2 = P.n2 + 0.6*Math.sin(P.mu*t) + (SA ? 1.5*SENS.m : 0);
+  for (let i=0;i<M;i++){
+    const th = -Math.PI + TAU*i/M;
+    const a = Math.pow(Math.abs(Math.cos(P.m*th/4)), n2), b = Math.pow(Math.abs(Math.sin(P.m*th/4)), P.n3);
+    const v = on.sf ? Math.pow(a+b, -1/P.n1) : 1; rho[i]=v; if (v>mx) mx=v;
+  }
+  for (let i=0;i<M;i++){
+    const th = -Math.PI + TAU*i/M;
+    let N=0; if (on.noise) for (let j=1;j<=4;j++) N += Math.pow(2,-j)*Math.sin(Math.pow(2,j)*th + P.psi[j-1] + (j%2?1:-1)*t);
+    let h=0; if (on.four) for (const q of P.h) h += q.a*Math.cos(q.k*th + q.ph + q.w*t);
+    let r = (rho[i]/mx)*(1 + P.A*gN*N + h*gH) + (on.spiro ? P.d*Math.cos(P.kap*th + t) : 0);
+    if (on.rose) r *= 1 + 0.3*Math.cos(P.K*th + t);
+    if (on.koch){ let kk=0; for (let j=1;j<=4;j++) kk += Math.pow(3,-j)*tri(Math.pow(3,j)*th); r += 0.35*kk; }
+    if (on.coup && on.ca){ const row = Math.floor(swing(t)*(CAN-1)), col = Math.floor((th+Math.PI)/TAU*CAN)%CAN; r += 0.09*CA[row*CAN+col]; }
+    if (on.coup && on.ulam){ for (const p of [2,3,5,7,11,13]) r += 0.05/Math.sqrt(p)*Math.cos(p*th + t*(p%2?1:-1)); }
+    if (on.coup && on.lor){ const li = lorIdx(t), zn = LZ[li*3+2]/50-0.5, xn = LZ[li*3]/20; r += 0.2*zn*Math.cos(3*th) + 0.12*xn*Math.sin(2*th); }
+    Rtab[i] = r;
+  }
+}
+
+function hsv(h,s,v){
+  h = ((h%360)+360)%360/60; const i=Math.floor(h), f=h-i, p=v*(1-s), q=v*(1-s*f), u=v*(1-s*(1-f));
+  switch(i){case 0:return[v,u,p];case 1:return[q,v,p];case 2:return[p,v,u];case 3:return[p,q,v];case 4:return[u,p,v];default:return[v,p,q];}
+}
+
+function render(){
+  buildR(t);
+  const k = +kEl.value, mag = on.phyl ? 0.12*Math.sqrt(k) : 0, ang = k*GAMMA;
+  const SA = on.snd && SENS.aud, SL = on.lit && SENS.photo;
+  const dl = on.liss ? P.delta : 0, NI = on.julia ? ITER : 1;
+  const ep = (on.warp ? P.eps : 0) * (SA ? 1+2.5*SENS.b : 1) * (SL ? 1+2*(SENS.con-0.2) : 1);
+  const lidx = lorIdx(t);
+  let cx = mag*Math.cos(ang) + dl*Math.sin(P.p*t), cy = mag*Math.sin(ang) + dl*Math.sin(P.q*t);
+  if (on.coup && on.lor){ cx += LZ[lidx*3]/20*0.25; cy += (LZ[lidx*3+2]/50-0.5)*0.4; }
+  cEl.textContent = on.mand ? 'c = pixel' : 'c = ' + cx.toFixed(2) + (cy<0?' − ':' + ') + Math.abs(cy).toFixed(2) + 'i';
+  const S = 3.2, hue = (SL ? SENS.hue : P.hue) + 40*Math.sin(t) + (SA ? 60*SENS.b : 0), seg = TAU/6;
+  const sat = SL ? Math.max(0.35, Math.min(1, SENS.sat*1.1 + 0.2)) : 0.75, gain = SL ? 0.6 + 0.8*SENS.bri : 1;
+  LHX = W/2 + (LZ[lidx*3]*Math.cos(t) + LZ[lidx*3+1]*Math.sin(t))*W/62; LHY = H*0.92 - LZ[lidx*3+2]*H/58;
+  const lpx = (LHX/W-.5)*S, lpy = (LHY/H-.5)*S;
+  const bx = [], by = [];
+  if (on.meta) for (const b of P.balls){ bx.push(b.a*Math.sin(t+b.pa)*1.4); by.push(b.b*Math.cos(2*t+b.pb)*1.4); }
+  let o = 0;
+  for (let y=0;y<H;y++){
+    for (let x=0;x<W;x++){
+      let X=x, Y=y;
+      if (on.mos){ X = ((x/MB)|0)*MB + MB/2; Y = ((y/MB)|0)*MB + MB/2; }
+      let zx = (X/W-.5)*S, zy = (Y/H-.5)*S;
+      if (on.kal){
+        const r0 = Math.sqrt(zx*zx+zy*zy); let a0 = Math.atan2(zy,zx);
+        a0 = ((a0%seg)+seg)%seg; a0 = Math.abs(a0-seg/2);
+        zx = r0*Math.cos(a0); zy = r0*Math.sin(a0);
+      }
+      const wx = zx + ep*Math.sin(P.beta*zy + t), wy = zy + ep*Math.cos(P.beta*zx - t);
+      zx = wx; zy = wy;
+      const z0x = zx, z0y = zy;
+      let tnx = 0, tny = 0;
+      if (on.coup){
+        if (on.vor){ let d1=1e9, sx=0, sy=0; for (let s=0;s<NS;s++){ const ex=z0x-VS[s*2], ey=z0y-VS[s*2+1], dd=ex*ex+ey*ey; if (dd<d1){ d1=dd; sx=VS[s*2]; sy=VS[s*2+1]; } } zx += 0.3*(sx-z0x); zy += 0.3*(sy-z0y); }
+        if (on.meta){ let lx=0, ly=0; for (let b=0;b<bx.length;b++){ const ex=z0x-bx[b], ey=z0y-by[b], q=0.02/(ex*ex+ey*ey+0.01); lx+=ex*q; ly+=ey*q; } zx += 1.2*lx; zy += 1.2*ly; }
+        if (on.lor){ const ex=z0x-lpx, ey=z0y-lpy, q=0.03/(ex*ex+ey*ey+0.02); zx += 1.5*ex*q; zy += 1.5*ey*q; }
+        if (on.tru){ const ci=Math.floor(z0x/0.45), cj=Math.floor(z0y/0.45), hs=((ci*73856093)^(cj*19349663))&1; tnx = hs?0.03:-0.03; tny = hs?-0.02:0.02; }
+      }
+      const ccx = (on.mand ? zx : cx) + tnx, ccy = (on.mand ? zy : cy) + tny;
+      let best = 1e9, bi = 0;
+      for (let n=0;n<NI;n++){
+        const r = Math.sqrt(zx*zx+zy*zy); if (r > 6) break;
+        const idx = ((Math.atan2(zy,zx)+Math.PI)/TAU*M) | 0;
+        const d = Math.abs(r - Rtab[idx<M?idx:M-1]);
+        if (d < best){ best = d; bi = n; }
+        if (on.ship){ zx = Math.abs(zx); zy = Math.abs(zy); }
+        const nx = zx*zx - zy*zy + ccx; zy = 2*zx*zy + ccy; zx = nx;
+      }
+      let v = Math.pow(1/(1+best*best*50), 0.8), hh = hue + bi*26;
+      if (on.cont) v *= 0.55 + 0.45*Math.cos(best*34);
+      if (on.vor){
+        let d1=1e9, d2=1e9, id=0;
+        for (let s=0;s<NS;s++){ const ex=z0x-VS[s*2], ey=z0y-VS[s*2+1], dd=ex*ex+ey*ey; if (dd<d1){ d2=d1; d1=dd; id=s; } else if (dd<d2) d2=dd; }
+        const e = Math.exp(-Math.pow((Math.sqrt(d2)-Math.sqrt(d1))/0.04, 2));
+        v = Math.min(1, v + 0.8*e); hh += (id%7)*12;
+      }
+      if (on.tru){
+        const fx = z0x/0.45, fy = z0y/0.45, ci = Math.floor(fx), cj = Math.floor(fy), u = fx-ci, w = fy-cj;
+        const hs = ((ci*73856093) ^ (cj*19349663)) & 1;
+        const d = hs ? Math.min(Math.abs(Math.hypot(u,w)-.5), Math.abs(Math.hypot(u-1,w-1)-.5))
+                     : Math.min(Math.abs(Math.hypot(u-1,w)-.5), Math.abs(Math.hypot(u,w-1)-.5));
+        v = Math.min(1, v + 0.7*Math.exp(-Math.pow(d/0.05,2)));
+      }
+      if (on.meta){
+        let m = 0; for (let b=0;b<bx.length;b++){ const ex=z0x-bx[b], ey=z0y-by[b]; m += 0.02/(ex*ex+ey*ey+0.01); }
+        v = Math.min(1, v + 0.35*Math.min(m,1.5)); hh += 30*Math.min(m,1);
+      }
+      v = Math.min(1, v*gain);
+      if (on.dith){ const thr = (B4[(y&3)*4+(x&3)]+0.5)/16; v = Math.min(1, Math.floor(v*3+thr)/3); }
+      const c = hsv(hh, sat, v);
+      px[o++] = c[0]*255; px[o++] = c[1]*255; px[o++] = c[2]*255; px[o++] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  overlays(S);
+}
+
+function overlays(S){
+  if (on.ca){
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; const cs = W/CAN;
+    for (let r=0;r<CAN;r++) for (let c=0;c<CAN;c++) if (CA[r*CAN+c]) ctx.fillRect(c*cs, r*cs, cs, cs);
+  }
+  if (on.ulam){
+    ctx.fillStyle = 'rgba(255,255,255,.8)'; const U = W/54;
+    for (const p of ulam) ctx.fillRect(W/2 + p[0]*U - .6, H/2 + p[1]*U - .6, 1.3, 1.3);
+  }
+  if (on.lor){
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(LHX, LHY, 3, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.beginPath();
+    const ca = Math.cos(t), sa = Math.sin(t);
+    for (let i=0;i<NL;i+=2){
+      const X = W/2 + (LZ[i*3]*ca + LZ[i*3+1]*sa)*W/62, Y = H*0.92 - LZ[i*3+2]*H/58;
+      i ? ctx.lineTo(X,Y) : ctx.moveTo(X,Y);
+    }
+    ctx.stroke();
+  }
+  if (document.getElementById('trap').checked){
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let i=0;i<=M;i+=4){
+      const j = i%M, th = -Math.PI + TAU*j/M, r = Rtab[j];
+      const X = (r*Math.cos(th)/S+.5)*W, Y = (r*Math.sin(th)/S+.5)*H;
+      i ? ctx.lineTo(X,Y) : ctx.moveTo(X,Y);
+    }
+    ctx.closePath(); ctx.stroke();
+  }
+}
+
+function loop(now){
+  const dt = Math.min(0.05, ((now || 0) - lastMs) / 1000); lastMs = now || 0;
+  if (!exporting){
+    sense();
+    if (!paused) t = (t + dt * TAU / LOOP_S) % TAU;
+    render();
+  }
+  requestAnimationFrame(loop);
+}
+document.getElementById('seed').onclick = () => { newParams(); };
+document.getElementById('pause').onclick = e => { paused = !paused; e.target.textContent = paused ? 'play' : 'pause'; };
+cv.addEventListener('click', () => newParams());
+const boxes = document.querySelectorAll('#tog input');
+boxes.forEach(b => { on[b.dataset.k] = b.checked; b.onchange = () => { on[b.dataset.k] = b.checked; refreshDocs(); }; });
+function setAll(fn){ boxes.forEach(b => { b.checked = fn(b); on[b.dataset.k] = b.checked; }); refreshDocs(); }
+document.getElementById('allon').onclick = () => setAll(() => true);
+document.getElementById('alloff').onclick = () => setAll(() => false);
+document.getElementById('defs').onclick = () => setAll(b => b.dataset.def === '1');
+newParams();
+document.getElementById('pause').textContent = paused ? 'play' : 'pause';
+
+// ---------- formulas that follow the selected techniques ----------
+const T = String.raw;
+const BYID = {t1:'julia',t3:'phyl',t4:'liss',t5:'sf',t6:'four',t7:'spiro',t8:'noise',t9:'warp'};
+const BYTEXT = {'Mandelbrot mode':'mand','Burning Ship':'ship','Koch ripple':'koch','Rose petals':'rose','Kaleidoscope':'kal','Voronoi':'vor','Metaballs':'meta','Contour lines':'cont','Truchet tiles':'tru','Mosaic':'mos','Dither':'dith','Lorenz attractor':'lor','Cellular automaton':'ca','Prime spiral':'ulam'};
+function eqBlocks(){
+  const o = on, B = [];
+  B.push(['Trap', T`\mathcal U(z,t)=\min_{0\le n<N}\Big|\,|z_n|-R(\arg z_n,t)\Big|,\qquad N=${o.julia ? 24 : 1}`]);
+  let s = 'z';
+  if (o.mos) s = T`\lfloor z/b\rfloor\,b`;
+  if (o.kal) s = T`\mathcal K_6\big(${s}\big)`;
+  const warp = o.warp ? T`+\varepsilon\big(\sin(\beta y+t)+i\cos(\beta x-t)\big)` : '';
+  const dl = [];
+  if (o.coup){ if (o.vor) dl.push(T`\Delta_{\rm vor}`); if (o.meta) dl.push(T`\Delta_{\rm lens}`); if (o.lor) dl.push(T`\Delta_{\rm L}`); }
+  B.push(['Start point', T`z_0=${s}${warp}${dl.length ? '+' + dl.join('+') : ''}`]);
+  if (o.mos) B.push(['', T`b=\text{picture width}/30`]);
+  if (o.kal) B.push(['', T`\mathcal K_6=\text{fold the angle into one of 6 mirrored wedges}`]);
+  if (o.coup && o.vor) B.push(['', T`\Delta_{\rm vor}=0.3\,(s_*-z),\quad s_j=0.2\sqrt{j}\,e^{ij\gamma}`]);
+  if (o.coup && o.meta) B.push(['', T`\Delta_{\rm lens}=1.2\sum_b\frac{0.02\,(z-b(t))}{|z-b(t)|^{2}+0.01}`]);
+  if (o.coup && o.lor) B.push(['', T`\Delta_{\rm L}=\frac{0.045\,(z-\ell)}{|z-\ell|^{2}+0.02},\quad \ell=\text{Lorenz point}`]);
+  if (o.julia){
+    B.push(['Iteration', T`z_{n+1}=${o.ship ? T`\big(|\Re z_n|+i|\Im z_n|\big)^{2}` : 'z_n^{2}'}+c`]);
+    let c;
+    if (o.mand) c = 'c=z_0';
+    else {
+      const p = [];
+      if (o.phyl) p.push(T`a\sqrt{k}\,e^{ik\gamma}`);
+      if (o.liss) p.push(T`\delta(\sin pt+i\sin qt)`);
+      if (o.coup && o.lor) p.push(T`\Lambda(t)`);
+      if (o.coup && o.tru) p.push(T`\tau_{\rm tile}`);
+      c = 'c=' + (p.join('+') || '0');
+    }
+    B.push(['Constant', c + (!o.mand && o.phyl ? T`,\qquad \gamma=\pi(3-\sqrt5)` : '')]);
+    if (!o.mand && o.coup && o.lor) B.push(['', T`\Lambda(t)=0.25\,\frac{x_L}{20}+0.4\,i\Big(\frac{z_L}{50}-\frac12\Big)`]);
+    if (!o.mand && o.coup && o.tru) B.push(['', T`\tau_{\rm tile}=\pm0.03\mp0.02\,i\ \text{(random sign per Truchet tile)}`]);
+  }
+  const rho = o.sf ? T`\rho(\theta,t)` : '1';
+  const br = (o.noise ? T`+A\,\mathcal N(\theta,t)` : '') + (o.four ? T`+\sum_{j=1}^{3}a_j\cos(k_j\theta+\varphi_j+\omega_j t)` : '');
+  let r = br ? T`${rho}\Big[1${br}\Big]` : rho;
+  if (o.spiro) r += T`+d\cos(\kappa\theta+t)`;
+  if (o.rose) r = T`\big(${r}\big)\big(1+0.3\cos(K\theta+t)\big)`;
+  if (o.koch) r += T`+\kappa\sum_{j=1}^{4}3^{-j}\,T_\triangle(3^{j}\theta)`;
+  if (o.coup){
+    if (o.ca) r += T`+0.09\,\mathrm{CA}_{\mathrm{row}(t)}(\theta)`;
+    if (o.ulam) r += T`+\sum_{p\in\{2,3,5,7,11,13\}}\frac{0.05}{\sqrt p}\cos(p\theta\pm t)`;
+    if (o.lor) r += T`+0.2\,z_L\cos 3\theta+0.12\,x_L\sin 2\theta`;
+  }
+  B.push(['Trap curve', T`R(\theta,t)=${r}`]);
+  if (o.sf) B.push(['', T`\rho=\frac{\big(|\cos\frac{m\theta}{4}|^{\,n_2(t)}+|\sin\frac{m\theta}{4}|^{\,n_3}\big)^{-1/n_1}}{\rho_{\max}}`]);
+  if (o.noise) B.push(['', T`\mathcal N=\sum_{j=1}^{4}2^{-j}\sin(2^{j}\theta+\psi_j\pm t)`]);
+  let v = T`(1+50\,\mathcal U^{2})^{-0.8}`;
+  if (o.cont) v += T`\cdot\big[0.55+0.45\cos(34\,\mathcal U)\big]`;
+  let add = '';
+  if (o.vor) add += T`+0.8\,e^{-(V_2-V_1)^2/0.04^2}`;
+  if (o.tru) add += T`+0.7\,e^{-d_T^{2}/0.05^{2}}`;
+  if (o.meta) add += T`+0.35\min(M,1.5)`;
+  if (add) v = T`\min\Big(1,\ ${v}${add}\Big)`;
+  B.push(['Brightness', (o.dith ? 'v_0=' : 'v=') + v]);
+  if (o.dith) B.push(['', T`v=\lfloor 3v_0+B(x,y)\rfloor/3,\quad B=\text{Bayer matrix}`]);
+  if (o.vor) B.push(['', T`V_k=k\text{-th nearest of the 36 seeds }s_j\text{ (distance from }z_0)`]);
+  if (o.tru) B.push(['', T`d_T=\text{distance to the nearest quarter-circle arc of the tile}`]);
+  if (o.meta) B.push(['', T`M=\sum_b\frac{0.02}{|z_0-b(t)|^{2}+0.01}`]);
+  B.push(['Colour', T`\text{hue}=h_0+40\sin t+26\,n_*${o.vor ? T`+12\,(\text{cell}\bmod 7)` : ''}${o.meta ? T`+30\min(M,1)` : ''},\quad n_*=\text{step of closest approach}`]);
+  if (o.lor) B.push(['Overlay', T`\dot x=10(y-x),\ \ \dot y=x(28-z)-y,\ \ \dot z=xy-\tfrac83 z`]);
+  if (o.ca) B.push(['Overlay', T`s^{r+1}_i=\mathrm{rule}\big(s^{r}_{i-1},s^{r}_{i},s^{r}_{i+1}\big)`]);
+  if (o.ulam) B.push(['Overlay', T`\text{primes }p\le 2500\text{ on a square (Ulam) spiral}`]);
+  if (o.snd && SENS.aud) B.push(['Sound', T`\varepsilon\leftarrow\varepsilon(1+2.5\,s_{\rm bass}),\ \ n_2\leftarrow n_2+1.5\,s_{\rm mid},\ \ \text{Fourier}\leftarrow(1+2s_{\rm mid})\,\text{Fourier},\ \ A\leftarrow A(1+3\,s_{\rm treble}),\ \ h_0\mathrel{+}=60\,s_{\rm bass}`]);
+  if (o.lit && SENS.photo) B.push(['Light', T`h_0\leftarrow\text{hue}_{\rm photo},\ \ v\leftarrow v\,(0.6+0.8\,\beta),\ \ \varepsilon\leftarrow\varepsilon\,(1+2(\sigma-0.2))\qquad \beta=\text{brightness},\ \sigma=\text{contrast}`]);
+  return B;
+}
+function refreshDocs(){
+  const host = document.getElementById('eqs'); if (!host) return;
+  host.textContent = '';
+  for (const [label, tex] of eqBlocks()){
+    const row = document.createElement('div'); row.className = 'eq';
+    if (label){ const l = document.createElement('span'); l.className = 'eql'; l.textContent = label; row.appendChild(l); }
+    const d = document.createElement('div'); row.appendChild(d);
+    try { katex.render(tex, d, { displayMode: true, throwOnError: false }); } catch (e) { d.textContent = tex; }
+    host.appendChild(row);
+  }
+  document.querySelectorAll('table tr').forEach((tr, i) => {
+    if (!i) return;
+    const td = tr.cells[0], k = BYID[td.id] || BYTEXT[td.textContent.trim()];
+    tr.style.display = (!k || on[k]) ? '' : 'none';
+  });
+}
+// ---------- sensors: sound and light come from a picked file ----------
+let actx = null, analyser = null, buffer = null, srcNode = null, fbuf = null;
+const sm = document.getElementById('sensMsg'), playBtn = document.getElementById('sndPlay');
+function sense(){
+  let tb = 0, tm = 0, th = 0, tl = 0;
+  if (analyser){
+    analyser.getByteFrequencyData(fbuf);
+    const avg = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += fbuf[i]; return s / ((b - a) * 255); };
+    tb = Math.min(1, avg(0, 4) * 1.6); tm = Math.min(1, avg(4, 24) * 2); th = Math.min(1, avg(24, 96) * 3); tl = Math.min(1, avg(0, 96) * 2);
+  }
+  const k = 0.3;
+  SENS.b += (tb - SENS.b) * k; SENS.m += (tm - SENS.m) * k; SENS.h += (th - SENS.h) * k; SENS.l += (tl - SENS.l) * k;
+}
+function stopSound(){
+  try { if (srcNode) srcNode.stop(); } catch (e) {}
+  srcNode = null; analyser = null; SENS.aud = false; playBtn.textContent = '▶ play'; refreshDocs();
+}
+document.getElementById('sndFile').onchange = async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  try {
+    stopSound();
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    sm.textContent = 'Decoding sound...';
+    buffer = await actx.decodeAudioData(await f.arrayBuffer());
+    playBtn.disabled = false; sm.textContent = 'Sound ready (' + buffer.duration.toFixed(1) + ' s). Press play.';
+  } catch (err) { buffer = null; playBtn.disabled = true; sm.textContent = 'Could not read that sound file'; }
+};
+playBtn.onclick = async () => {
+  if (srcNode) { stopSound(); sm.textContent = 'Stopped'; return; }
+  if (!buffer) return;
+  try {
+    await actx.resume();
+    srcNode = actx.createBufferSource(); srcNode.buffer = buffer; srcNode.loop = true;
+    analyser = actx.createAnalyser(); analyser.fftSize = 512; analyser.smoothingTimeConstant = 0.5;
+    fbuf = new Uint8Array(analyser.frequencyBinCount);
+    srcNode.connect(analyser); analyser.connect(actx.destination); srcNode.start();
+    SENS.aud = true; playBtn.textContent = '■ stop'; sm.textContent = 'Playing: the sound now drives the picture'; refreshDocs();
+  } catch (err) { stopSound(); sm.textContent = 'Audio could not start here'; }
+};
+document.getElementById('litFile').onchange = e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => {
+    const c = document.createElement('canvas'); c.width = c.height = 24;
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0, 24, 24);
+    const d = g.getImageData(0, 0, 24, 24).data, n = 576;
+    let R = 0, G = 0, B = 0, l = 0, l2 = 0;
+    for (let i = 0; i < n; i++) {
+      const r = d[i*4], gg = d[i*4+1], b = d[i*4+2], L = (0.2126*r + 0.7152*gg + 0.0722*b) / 255;
+      R += r; G += gg; B += b; l += L; l2 += L*L;
+    }
+    R /= n*255; G /= n*255; B /= n*255; l /= n; l2 /= n;
+    const mx = Math.max(R, G, B), mn = Math.min(R, G, B), dd = mx - mn;
+    let hu = 0;
+    if (dd > 1e-6) { if (mx === R) hu = ((G - B) / dd) % 6; else if (mx === G) hu = (B - R) / dd + 2; else hu = (R - G) / dd + 4; hu *= 60; if (hu < 0) hu += 360; }
+    SENS.hue = hu; SENS.sat = mx ? dd / mx : 0; SENS.bri = l; SENS.con = Math.min(1, 2 * Math.sqrt(Math.max(0, l2 - l*l)));
+    SENS.photo = true;
+    sm.textContent = 'Photo read: hue ' + Math.round(hu) + ', brightness ' + l.toFixed(2) + ', contrast ' + SENS.con.toFixed(2);
+    URL.revokeObjectURL(url); refreshDocs();
+  };
+  im.onerror = () => { sm.textContent = 'Could not read that photo'; URL.revokeObjectURL(url); };
+  im.src = url;
+};
+document.getElementById('sensReset').onclick = () => { stopSound(); SENS.photo = false; sm.textContent = 'Sensors reset'; refreshDocs(); };
+
+// the selection comes first, the picture follows it, the matching formulas follow the picture
+document.getElementById('visSlot').replaceWith(document.getElementById('vis'));
+refreshDocs();
+requestAnimationFrame(loop);
+</script>
+<script>
+// ---------- export: PNG, one-loop GIF, one-loop video ----------
+window.EXPORT_CFG = {
+  name: 'sound2art', src: () => document.getElementById('pic'), pngW: 1080, gifW: 360, vidW: 720, dur: LOOP_S,
+  begin: () => { exporting = true; }, at: u => { t = u * TAU; render(); }, end: () => { exporting = false; }
+};
+(function(){
+  const E = window.EXPORT_CFG, val = v => typeof v === 'function' ? v() : v;
+  const bar = document.getElementById('dlbar'), msg = document.getElementById('dlmsg');
+  const say = s => { msg.textContent = s; };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  let busy = false;
+  // plain browser download; saves a Blob under a file name
+  const dl = { save: ({ filename, data }) => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    return Promise.resolve({ status: 'saved' });
+  } };
+  function mk(w){ const s = E.src(); w = w || s.width; w -= w % 2; let h = Math.round(s.height * w / s.width); h -= h % 2;
+    const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  function paint(c){ const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(E.src(), 0, 0, c.width, c.height); }
+  async function save(name, blob, note){
+    try { await dl.save({ filename: name, data: blob }); say('Saved ' + name + (note || '')); }
+    catch (e) { say('Could not save (' + ((e && e.message) || 'error') + ')'); }
+  }
+  async function png(){
+    const c = mk(val(E.pngW)); paint(c);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    if (!blob) { say('PNG failed'); return; }
+    await save(E.name + '.png', blob);
+  }
+  // GIF = exactly one loop of the animation (phase 0 to just before 1), so it repeats without a seam
+  async function gif(){
+    const N = 80, gap = Math.round(E.dur * 1000 / N), c = mk(val(E.gifW)), g = c.getContext('2d'), frames = [];
+    E.begin();
+    try {
+      for (let i = 0; i < N; i++) { E.at(i / N); paint(c); frames.push(g.getImageData(0, 0, c.width, c.height));
+        if (i % 4 === 0) { say('Rendering loop ' + (i+1) + '/' + N); await sleep(0); } }
+    } finally { E.end(); }
+    say('Loading encoder…');
+    let mod;
+    try { mod = await import('https://cdn.jsdelivr.net/npm/gifenc@1.0.3/+esm'); }
+    catch (e) { try { mod = await import('https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js'); } catch (e2) { say('GIF encoder could not load'); return; } }
+    const api = mod.GIFEncoder ? mod : mod.default, enc = api.GIFEncoder();
+    for (let i = 0; i < N; i++) { const f = frames[i], pal = api.quantize(f.data, 256);
+      enc.writeFrame(api.applyPalette(f.data, pal), f.width, f.height, { palette: pal, delay: gap, repeat: 0 }); say('Encoding ' + (i+1) + '/' + N); await sleep(0); }
+    enc.finish();
+    await save(E.name + '.gif', new Blob([enc.bytes()], { type: 'image/gif' }));
+  }
+  // video = one loop, with the phase driven by the clock during recording
+  async function video(){
+    if (!window.MediaRecorder) { say('Video recording is not supported here'); return; }
+    const types = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+    const mime = types.find(t => MediaRecorder.isTypeSupported(t));
+    if (!mime) { say('Video recording is not supported here'); return; }
+    const ext = mime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+    const c = mk(val(E.vidW)); let run = true; E.begin(); E.at(0); paint(c);
+    const t0 = performance.now();
+    const loop = () => { if (!run) return; E.at(((performance.now() - t0) / 1000 / E.dur) % 1); paint(c); requestAnimationFrame(loop); }; loop();
+    const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 5000000 }), chunks = [];
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    const done = new Promise(r => { rec.onstop = r; });
+    rec.start();
+    for (let s = Math.round(E.dur); s > 0; s--) { say('Recording video… ' + s + 's'); await sleep(1000); }
+    rec.stop(); await done; run = false; E.end();
+    if (!chunks.length) { say('Recording failed'); return; }
+    await save(E.name + '.' + ext, new Blob(chunks, { type: mime.split(';')[0] }), ext === 'webm' ? ' (this browser cannot record MP4, so it is WebM)' : '');
+  }
+  bar.addEventListener('click', async ev => {
+    const b = ev.target.closest('button'); if (!b || busy) return;
+    busy = true; bar.querySelectorAll('button').forEach(x => x.disabled = true);
+    try { const f = b.dataset.f; if (f === 'png') await png(); else if (f === 'gif') await gif(); else await video(); }
+    catch (e) { say('Failed: ' + (e && e.message || e)); }
+    busy = false; bar.querySelectorAll('button').forEach(x => x.disabled = false);
+  });
+})();
+</script>
+</body>
+</html>

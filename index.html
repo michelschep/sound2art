@@ -26,6 +26,7 @@ p.sub{color:var(--mut);margin:0 0 16px}
 .ctl input[type=range]{width:150px;accent-color:var(--acc)}
 .ctl button{background:#12162a;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer}
 .ctl button:hover{border-color:var(--acc)}
+#pic:fullscreen{border:0;border-radius:0;background:#000}
 #cval{font-variant-numeric:tabular-nums;color:var(--fg)}
 </style>
 <div id="vis">
@@ -34,6 +35,7 @@ p.sub{color:var(--mut);margin:0 0 16px}
   <label>phyllotaxis index k <input id="k" type="range" min="1" max="80" value="21"> <span id="cval"></span></label>
   <button id="seed">new seed</button>
   <button id="pause">pause</button>
+  <button id="fs">⛶ full screen</button>
   <label><input id="trap" type="checkbox"> show trap curve R</label>
 </div>
 
@@ -368,6 +370,14 @@ function loop(now){
     render();
   }
 }
+function goFull(){
+  const el = document.getElementById('pic');
+  if (document.fullscreenElement || document.webkitFullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+  const f = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (f) f.call(el); else document.getElementById('dlmsg').textContent = 'Full screen is not supported here';
+}
+document.getElementById('fs').onclick = goFull;
+addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA/.test(e.target.tagName)) goFull(); });
 document.getElementById('seed').onclick = () => { newParams(); };
 document.getElementById('pause').onclick = e => { paused = !paused; e.target.textContent = paused ? 'play' : 'pause'; };
 cv.addEventListener('click', () => newParams());
